@@ -1,0 +1,93 @@
+databases:
+  - name: bean-and-brew-db
+    plan: free
+    databaseName: cafe
+    user: cafe_user
+
+services:
+  # MCP tools/resources server
+  - type: web
+    name: bean-and-brew-server
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: bean-and-brew-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: bean-and-brew-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: bean-and-brew-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: bean-and-brew-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: bean-and-brew-db
+          property: database
+      - key: DB_ECHO
+        value: "false"
+
+  # Chatbot API (client)
+  - type: web
+    name: bean-and-brew-client
+    runtime: python
+    plan: free
+    rootDir: client
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: https://bean-and-brew-frontend.onrender.com
+      - key: GROQ_API_KEY
+        sync: false  # set manually in Render dashboard — never commit real keys
+      - key: MCP_SERVER_URL
+        value: https://bean-and-brew-server.onrender.com/mcp
+      - key: DB_HOST
+        fromDatabase:
+          name: bean-and-brew-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: bean-and-brew-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: bean-and-brew-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: bean-and-brew-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: bean-and-brew-db
+          property: database
+      - key: DB_ECHO
+        value: "false"
+
+  # React chat UI (static site)
+  - type: web
+    name: bean-and-brew-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://bean-and-brew-client.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
